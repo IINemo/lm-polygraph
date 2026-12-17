@@ -32,7 +32,7 @@ class ClaimsExtractor(StatCalculator):
     def __init__(
         self,
         openai_chat: OpenAIChat,
-        sent_separators: str = ".?!。？！\n",
+        sent_separators: str = ".?!؟。？！\n",
         language: str = "en",
         progress_bar: bool = False,
         extraction_prompts: Dict[str, str] = CLAIM_EXTRACTION_PROMPTS,
@@ -213,6 +213,9 @@ class ClaimsExtractor(StatCalculator):
             # comma has a different form in Chinese and space works better
             if self.language == "zh":
                 match_words = match_words.strip().split(" ")
+            elif self.language == "ar":
+                # The Arabic prompt can produce either Arabic or ASCII commas.
+                match_words = re.split(r"[,،]", match_words.strip())
             else:
                 match_words = match_words.strip().split(",")
             match_words = list(map(lambda x: x.strip(), match_words))
