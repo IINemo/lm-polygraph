@@ -66,6 +66,15 @@ class OpenAIFactCheck(GenerationMetric):
             )
         )
         reply = reply.strip()
+        if self.language == "ar":
+            # Match the Arabic prompt's labels (and legacy yes/no replies) exactly.
+            # Substring matching can misclassify an uncertain reply such as "لا أعرف".
+            label = reply.strip(" \t\r\n\"'.!?؟")
+            if label in ("صحيح", "نعم", "True"):
+                return 0
+            if label in ("خطأ", "لا", "False"):
+                return 1
+            return np.nan
         if any(x in reply for x in ["True", '"True"', "是", "真", "نعم"]):
             return 0
         elif any(x in reply for x in ["False", '"False"', "否", "假", "لا"]):
