@@ -2,7 +2,7 @@ import numpy as np
 
 from typing import List
 
-from .ue_metric import UEMetric, normalize
+from .ue_metric import UEMetric, normalize, sort_by_estimator
 
 
 class PredictionRejectionArea(UEMetric):
@@ -42,10 +42,9 @@ class PredictionRejectionArea(UEMetric):
         ue = np.array(estimator)
         num_obs = len(ue)
         num_rej = int(self.max_rejection * num_obs)
-        # Sort in ascending order: the least uncertain come first
-        ue_argsort = np.argsort(ue)
-        # want sorted_metrics to be increasing => smaller scores is better
-        sorted_metrics = np.array(target)[ue_argsort]
+        # Sort in ascending order: the least uncertain come first;
+        # tied estimates share their mean target
+        sorted_metrics = sort_by_estimator(ue, target)
         # Since we want all plots to coincide when all the data is discarded
         cumsum = np.cumsum(sorted_metrics)[-num_rej:]
         scores = (cumsum / np.arange((num_obs - num_rej) + 1, num_obs + 1))[::-1]

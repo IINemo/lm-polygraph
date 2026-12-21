@@ -2,7 +2,7 @@ import numpy as np
 
 from typing import List
 
-from .ue_metric import UEMetric, normalize
+from .ue_metric import UEMetric, normalize, sort_by_estimator
 
 
 class RiskCoverageCurveAUC(UEMetric):
@@ -35,9 +35,8 @@ class RiskCoverageCurveAUC(UEMetric):
         """
         target = normalize(target)
         risk = 1 - np.array(target)
-        cr_pair = list(zip(estimator, risk))
-        cr_pair.sort(key=lambda x: x[0])
-        cumulative_risk = np.cumsum([x[1] for x in cr_pair])
+        # tied estimates share their mean risk
+        cumulative_risk = np.cumsum(sort_by_estimator(estimator, risk))
         if self.normalize:
             cumulative_risk = cumulative_risk / np.arange(1, len(estimator) + 1)
         return cumulative_risk.mean()

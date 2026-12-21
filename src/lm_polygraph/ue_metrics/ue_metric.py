@@ -13,6 +13,27 @@ def normalize(target: List[float]):
     return target
 
 
+def sort_by_estimator(estimator, values) -> np.ndarray:
+    """
+    Sorts `values` by `estimator` in ascending order. Within a block of tied
+    estimates the order carries no information, so each value in the block is
+    replaced by the block mean: the expected curve under random tie-breaking.
+    Without this, a curve built from cumulative sums depends on the input order.
+    """
+    estimator = np.asarray(estimator)
+    order = np.argsort(estimator, kind="stable")
+    sorted_estimator = estimator[order]
+    sorted_values = np.asarray(values, dtype=float)[order]
+    _, starts, counts = np.unique(
+        sorted_estimator, return_index=True, return_counts=True
+    )
+    for start, count in zip(starts, counts):
+        if count > 1:
+            block = slice(start, start + count)
+            sorted_values[block] = sorted_values[block].mean()
+    return sorted_values
+
+
 def skip_target_nans(target, estimator):
     newt, newe = [], []
     for t, e in zip(target, estimator):
