@@ -74,22 +74,24 @@ class Eccentricity(Estimator):
         D_inverse_sqrt = np.linalg.inv(np.sqrt(D))
         L = np.eye(D.shape[0]) - D_inverse_sqrt @ W @ D_inverse_sqrt
 
-        # k is hyperparameter  - Number of smallest eigenvectors to retrieve
+        # thres is a hyperparameter - only eigenvectors whose eigenvalues are
+        # below it are kept as informative embeddings
         # Compute eigenvalues and eigenvectors
         eigenvalues, eigenvectors = eigh(L)
 
         if self.thres is not None:
             keep_mask = eigenvalues < self.thres
-            eigenvalues, smallest_eigenvectors = (
+            eigenvalues, eigenvectors = (
                 eigenvalues[keep_mask],
                 eigenvectors[:, keep_mask],
             )
 
-        smallest_eigenvectors = smallest_eigenvectors.T
-
-        C_Ecc_s_j = (-1) * np.asarray(
-            [np.linalg.norm(x - x.mean(0), 2) for x in smallest_eigenvectors]
-        )
+        # Rows of the kept eigenvectors are the spectral embeddings of the
+        # responses: v_j = (u_1[j], ..., u_k[j]). The eccentricity of a response
+        # is the distance of its embedding from the mean embedding, so the
+        # confidences have one entry per response.
+        centered_embeddings = eigenvectors - eigenvectors.mean(0, keepdims=True)
+        C_Ecc_s_j = (-1) * np.linalg.norm(centered_embeddings, 2, axis=1)
         U_Ecc = np.linalg.norm(C_Ecc_s_j, 2)
 
         return U_Ecc, C_Ecc_s_j
